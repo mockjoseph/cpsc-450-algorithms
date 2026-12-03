@@ -28,20 +28,69 @@ bool reachable(const AdjList& g, int x, int y)
 AdjList irreducible_kernel(const AdjList& g)
 {
   // TODO
+  AdjList kernel = g;
+
+  int count = g.vertex_count();
+  for(int i = 0; i < count; ++i){
+    for(int v : g.out(i)){
+      kernel.remove_edge(i, v);
+      if(!reachable(kernel, i, v)){
+        kernel.add_edge(i, v);
+      }
+    }
+  }
   
-  return AdjList(g.vertex_count());
+  return kernel;
 }
 
 std::vector<int> component_ids(const std::set<std::set<int>>& components)
 {
-  // TODO
-  return {};
+  std::vector<int> comp_ids;
+  
+  // Initialize the vector size so that we can utilize
+  for(std::set<int> s : components){
+    for(int v : s){
+      comp_ids.push_back(0);
+    }
+  }
+
+  int oloop = 0;
+  for(std::set<int> s : components){
+    for(int v : s){
+      comp_ids[v] = oloop;
+    }
+    ++oloop;
+  }
+  return comp_ids;
 }
 
 AdjList condensation(const AdjList& g, const std::vector<int>& ids)
 {
   // TODO
-  return AdjList(1);
+  // First need to initialize condensation graph with number of components
+  int numComps = 0;
+  for(int i = 0; i < ids.size(); ++i){
+    if(ids[i] > numComps){
+      numComps = ids[i];
+    }
+  }
+  ++numComps;
+
+  // Set condensed graph
+  AdjList condensed(numComps);
+
+  // Now need to figure out how compoonents connect
+  for(int i = 0; i < g.vertex_count(); ++i){
+    std::set<int> outE = g.out(i);
+    for(int v : outE){
+      if(ids[v] != ids[i] && !condensed.has_edge(ids[i], ids[v])){
+        // Component connection and not yet addd to graph
+        condensed.add_edge(ids[i], ids[v]);
+      }
+    }
+  }
+
+  return condensed;
 }
 
 AdjList transitive_reduction(const AdjList& g)
