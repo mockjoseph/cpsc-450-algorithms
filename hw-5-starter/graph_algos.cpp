@@ -9,6 +9,7 @@
 #include <queue>
 #include <stack>
 #include "graph_algos.h"
+#include<iostream>
 
 //----------------------------------------------------------------------
 // Transitive reduction
@@ -96,7 +97,19 @@ AdjList condensation(const AdjList& g, const std::vector<int>& ids)
 AdjList transitive_reduction(const AdjList& g)
 {
   // TODO
-  return AdjList(g.vertex_count());
+  AdjList reduced = g;
+
+  for(int i = 0; i < g.vertex_count(); ++i){
+    std::set<int> outE = g.out(i);
+    for(int v : outE){
+      reduced.remove_edge(i, v);
+      if(!reachable(reduced, i, v)){
+        reduced.add_edge(i, v);
+      }
+    }
+  }
+
+  return reduced;
 }
 
 //----------------------------------------------------------------------
@@ -106,7 +119,85 @@ AdjList transitive_reduction(const AdjList& g)
 std::vector<int> euler_path(const AdjList& g)
 {
   // TODO
-  return {};
+  if(g.edge_count() == 0){
+    return {};
+  }
+  int source = -1;
+  int sources = 0;
+  int sinks = 0;
+  std::vector<int> path;
+  for(int i = 0; i < g.vertex_count(); ++i){
+    std::set<int> outE = g.out(i);
+    std::set<int> inE = g.in(i);
+    int diff = outE.size() - inE.size();
+    std::cout << "diff " << diff << std::endl;
+    if(diff > 0){
+      if(diff > 1){
+        return {};
+      }
+      // Source found can do modified DFS here
+      ++sources;
+      source = i;
+    }
+    if(diff < 0){
+      if(diff < -1){
+        return {};
+      }
+      // Sink found dont need to do anything here dont believe
+      ++sinks;
+    }
+  }
+  if(!((sources == 0 && sinks == 0) || (sources == 1 && sinks == 1))){
+    return {};
+  }
+  
+  if(sources == 0){
+    // Balanced, so just pick anything
+    for(int i = 0; i < g.vertex_count(); ++i){
+      if(!g.out(i).empty()){
+        source = i;
+      }
+    }
+  }
+
+  // Modified DFS
+  AdjList copy = g;
+  std::map<int, int> parent;
+  std::stack<int> st;
+  st.push(source);
+
+  while(!st.empty()){
+
+    // Get value at top of stack and pop off
+    int x = st.top();
+
+    // "Dead end" vertex
+    if(copy.out(x).empty()){
+      path.push_back(x);
+      std::cout << "Current Path: ";
+      for(int i = 0; i < path.size(); ++i){
+        std::cout << path[i] << " ";
+      }
+      std::cout << std::endl;
+      st.pop();
+      continue;
+    }
+
+    // Out edges and take the smallest one (going smallest to largest in this)
+    std::set<int> out = copy.out(x);
+    int v = *out.begin();
+
+    // Remove the edge and push
+    copy.remove_edge(x, v);
+    st.push(v);
+    
+    
+  }
+  std::vector<int> path_reverse;
+  for(int i = path.size() - 1; i >= 0; --i){
+    path_reverse.push_back(path[i]);
+  }
+  return path_reverse;
 }
 
 //----------------------------------------------------------------------
@@ -116,7 +207,35 @@ std::vector<int> euler_path(const AdjList& g)
 Network residual_network(const Network& network, const EdgeMap& flow)
 {
   // TODO
-  return Network{AdjList(network.graph.vertex_count()), {}};
+  // Assuming Network.capacity is constant and flow is the current flow I will build the network from there
+
+  // Initialize the network to work with
+  Network residual = Network{AdjList(network.graph.vertex_count()), {}};
+
+  // Assuming going to need to find source to run a DFS type on this graph
+  int source = 0;
+
+  // Look at every edge and generate residual network based on current flow and capacity
+  for(int x = 0; x < network.graph.vertex_count(); ++x){
+    std::set<int> ys = network.graph.out(x);
+    for(int y : ys){
+      int capacity = network.capacity.at({x, y});
+      int curr_flow = flow.at({x,y});
+      int diff = capacity - curr_flow;
+      // Can send diff into y, can send curr_flow back to x, so build Network in that way
+      if(diff > 0){
+        residual.graph.add_edge(x, y);
+        residual.capacity[{x, y}] = diff;
+      }
+      if(curr_flow > 0){
+        residual.graph.add_edge(y, x);
+        residual.capacity[{y, x}] = curr_flow;
+      }
+    }
+  }
+
+  // Check each edges capacity and current flow to build the network
+  return residual;
 }
 
 std::vector<int> shortest_path(const AdjList& g, int s, int t)
