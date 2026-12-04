@@ -10,7 +10,7 @@
 #include <stack>
 #include "graph_algos.h"
 #include<iostream>
-
+#include<queue>
 //----------------------------------------------------------------------
 // Transitive reduction
 //----------------------------------------------------------------------
@@ -241,7 +241,60 @@ Network residual_network(const Network& network, const EdgeMap& flow)
 std::vector<int> shortest_path(const AdjList& g, int s, int t)
 {
   // TODO
-  return {};
+
+  // Going to run a generic BFS to do this
+  std::vector<int> path;
+  std::map<int, int> parent;
+  std::queue<int> q;
+  std::vector<bool> visited;
+  for(int i = 0; i < g.vertex_count(); ++i){
+    std::cout << "Visited " << i << " false" << std::endl;
+    visited.push_back(false);
+  }
+  // We can run BFS then traverse to destination to get shortest path
+
+  // Running BFS
+  parent[s] = -1;
+  visited[s] = true;
+  q.push(s);
+  while(!q.empty()){
+    int x = q.front();
+    std::cout << x << std::endl;
+    
+    q.pop();
+    if(q.empty()){
+      std::cout << "Front of queue: " << q.front() << std::endl;
+    }
+    
+    for(int v : g.out(x)){
+      // Need to check if we havent visited this vertex yet, inqueue if we havent
+      std::cout << "In edge loop" << std::endl;
+      
+      if(!visited[v]){
+        std::cout << "In if block" << std::endl;
+        visited[v] = true;
+        parent[v] = x;
+        q.push(v);
+      }
+    }
+  }
+  if(!visited[t]){
+    return {};
+  }
+  // Go up the tree to source
+  for(int i = t; i != s; i = parent[i]){
+    //std::cout << "hanging" << std::endl;
+    path.push_back(i);
+  }
+  path.push_back(s);
+
+  // Now need to reverse path
+  std::vector<int> reverse_path;
+  for(int i = path.size() - 1; i >= 0; --i){
+    reverse_path.push_back(path[i]);
+  }
+
+  return reverse_path;
 }
 
 EdgeMap max_flow(const Network& network, int s, int t)
