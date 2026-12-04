@@ -306,5 +306,11 @@ EdgeMap max_flow(const Network& network, int s, int t)
 int flow_value(const AdjList& g, const EdgeMap& flow, int s)
 {
   // TODO
-  return 0;
+  // Get the out-edges of s and return sum of flow
+  std::set<int> outE = g.out(s);
+  int total_flow = 0;
+  for(int v : outE){
+    total_flow += flow.at({s,v});
+  }
+  return total_flow;
 }
