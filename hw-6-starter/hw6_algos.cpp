@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <queue>
 #include "hw6_algos.h"
-
 //----------------------------------------------------------------------
 // Minimum spanning trees
 //----------------------------------------------------------------------
@@ -15,6 +14,7 @@
 std::set<std::pair<int,int>> prim_mst(const WeightedGraph& g)
 {
   // TODO
+
   return {};
 }
 
@@ -31,7 +31,31 @@ std::vector<std::tuple<int,int,int>> sorted_edges(const WeightedGraph& g)
 
 bool connected(const AdjList& g, int x, int y)
 {
-  // TODO
+  std::vector<bool> visited;
+  std::queue<int> q;
+
+  // Mark all vertices not visited
+  for(int i = 0; i < g.vertex_count(); i++){
+    if(g.has_vertex(i)){
+      visited.push_back(false);
+    }
+  }
+
+  // Classic DFS with stopping case
+  q.push(x);
+  while(!q.empty()){
+    int v = q.front();
+    q.pop();
+    for(int u : g.adj(v)){
+      if(u == y){
+        return true;
+      }
+      if(!visited[u]){
+        visited[u] = true;
+        q.push(u);
+      }
+    }
+  }
   return false;
 }
 
