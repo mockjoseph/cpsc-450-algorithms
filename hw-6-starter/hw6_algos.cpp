@@ -14,7 +14,6 @@
 
 std::set<std::pair<int,int>> prim_mst(const WeightedGraph& g)
 {
-  // TODO
   // Base case that makes algo break
   if(g.graph.vertex_count() == 0 || g.graph.vertex_count() == 1){
     return {};
@@ -139,11 +138,40 @@ Table knapsack(const std::vector<int>& values,
                const std::vector<int>& weights, int capacity)
 {
   // TODO
-  return {};
+  Table A(values.size() + 1, std::vector<int>(capacity + 1));
+  
+  for(int i = 1; i <= values.size(); ++i){
+    for(int w = 0; w <= capacity; ++w){
+      if(weights[i - 1] > w){
+        A[i][w] = A[i - 1][w]; 
+      }
+      else{
+        A[i][w] = std::max(A[i -1][w], A[i - 1][w - weights[i - 1]] + values[i - 1]);
+      }
+    }
+  }
+  /*
+  for(int i = 0; i <= values.size(); ++i){
+    for(int j = 0; j <= capacity; ++j){
+      std::cout << A[i][j] << ", ";
+    }
+    std::cout << std::endl;
+  }*/
+  return A;
 }
 
 std::set<int> knapsack_items(const Table& A, const std::vector<int>& weights)
 {
-  // TODO
-  return {};
+  // Need to return which items go into the sack based on the max-value knapsack
+  std::set<int> items;
+  int capacity = A[0].size() - 1;
+  int n = A.size() - 1;
+  int curr_capacity = A[n][capacity];
+  for(int i = A.size() - 1; i > 0; --i){
+    if(A[i][capacity] != A[i - 1][capacity]){
+      items.insert(i - 1);
+      capacity -= weights[i - 1];
+    }
+  }
+  return items;
 }
