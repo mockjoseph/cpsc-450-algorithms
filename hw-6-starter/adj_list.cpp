@@ -20,7 +20,6 @@ AdjList::AdjList(int n)
 
 void AdjList::add_edge(int x, int y)
 {
-  // TODO
   if(x < 0 || x > vertex_count() - 1 || y < 0 || y > vertex_count() - 1){
     return;
   }

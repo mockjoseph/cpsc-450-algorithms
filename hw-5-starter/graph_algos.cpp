@@ -28,9 +28,7 @@ bool reachable(const AdjList& g, int x, int y)
 
 AdjList irreducible_kernel(const AdjList& g)
 {
-  // TODO
   AdjList kernel = g;
-
   int count = g.vertex_count();
   for(int i = 0; i < count; ++i){
     for(int v : g.out(i)){
@@ -67,7 +65,6 @@ std::vector<int> component_ids(const std::set<std::set<int>>& components)
 
 AdjList condensation(const AdjList& g, const std::vector<int>& ids)
 {
-  // TODO
   // First need to initialize condensation graph with number of components
   int numComps = 0;
   for(int i = 0; i < ids.size(); ++i){
@@ -96,7 +93,7 @@ AdjList condensation(const AdjList& g, const std::vector<int>& ids)
 
 AdjList transitive_reduction(const AdjList& g)
 {
-  // TODO
+
   AdjList reduced = g;
 
   for(int i = 0; i < g.vertex_count(); ++i){
@@ -130,7 +127,7 @@ std::vector<int> euler_path(const AdjList& g)
     std::set<int> outE = g.out(i);
     std::set<int> inE = g.in(i);
     int diff = outE.size() - inE.size();
-    std::cout << "diff " << diff << std::endl;
+    //std::cout << "diff " << diff << std::endl;
     if(diff > 0){
       if(diff > 1){
         return {};
@@ -174,11 +171,11 @@ std::vector<int> euler_path(const AdjList& g)
     // "Dead end" vertex
     if(copy.out(x).empty()){
       path.push_back(x);
-      std::cout << "Current Path: ";
+      //std::cout << "Current Path: ";
       for(int i = 0; i < path.size(); ++i){
-        std::cout << path[i] << " ";
+        //std::cout << path[i] << " ";
       }
-      std::cout << std::endl;
+      //std::cout << std::endl;
       st.pop();
       continue;
     }
@@ -248,7 +245,7 @@ std::vector<int> shortest_path(const AdjList& g, int s, int t)
   std::queue<int> q;
   std::vector<bool> visited;
   for(int i = 0; i < g.vertex_count(); ++i){
-    std::cout << "Visited " << i << " false" << std::endl;
+    //std::cout << "Visited " << i << " false" << std::endl;
     visited.push_back(false);
   }
   // We can run BFS then traverse to destination to get shortest path
@@ -259,19 +256,16 @@ std::vector<int> shortest_path(const AdjList& g, int s, int t)
   q.push(s);
   while(!q.empty()){
     int x = q.front();
-    std::cout << x << std::endl;
+    //std::cout << x << std::endl;
     
     q.pop();
-    if(q.empty()){
-      std::cout << "Front of queue: " << q.front() << std::endl;
-    }
     
     for(int v : g.out(x)){
       // Need to check if we havent visited this vertex yet, inqueue if we havent
-      std::cout << "In edge loop" << std::endl;
+      //std::cout << "In edge loop" << std::endl;
       
       if(!visited[v]){
-        std::cout << "In if block" << std::endl;
+        //std::cout << "In if block" << std::endl;
         visited[v] = true;
         parent[v] = x;
         q.push(v);
@@ -299,8 +293,50 @@ std::vector<int> shortest_path(const AdjList& g, int s, int t)
 
 EdgeMap max_flow(const Network& network, int s, int t)
 {
-  // TODO
-  return {};
+
+  EdgeMap flow_map;
+
+  // Initialize all flows to be 0
+  for(int i = 0; i < network.graph.vertex_count(); ++i){
+    std::set<int> outE = network.graph.out(i);
+    for(int v : outE){
+      flow_map[{i, v}] = 0;
+    }
+  }
+
+  while(true){
+    // Generate Residual netwowrk
+    Network residual = residual_network(network, flow_map);
+
+    // Find augmenting path
+    std::vector<int> augment = shortest_path(residual.graph, s, t);
+    
+    if(augment.empty()){
+      break;
+    }
+
+    // Find the minimum flow along augmented path
+    // Need to check capacity here because capacity is total amount of flow
+    // that an edge can take at this time (its changed when computing residual network)
+    int min = INT_MAX;
+    for(int i = 0; i < augment.size() - 1; ++i){
+      if(residual.capacity.at({augment[i], augment[i+1]}) < min){
+        min = residual.capacity.at({augment[i], augment[i+1]});
+      }
+    }
+    
+    // Reassign the flow_map
+    for(int i = 0; i < augment.size() - 1; ++i){
+      if(network.graph.has_edge(augment[i], augment[i+1])){
+        flow_map.at({augment[i], augment[i + 1]}) += min;
+      }else{
+        flow_map.at({augment[i + 1], augment[i]}) -= min;
+      }
+    }
+  }
+
+  
+  return flow_map;
 }
 
 int flow_value(const AdjList& g, const EdgeMap& flow, int s)
